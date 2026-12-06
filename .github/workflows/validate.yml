@@ -1,7 +1,7 @@
 name: Validate pipeline without publishing
 on:
   push:
-    branches: [fix/recovery-20261116]
+    branches: [main]
   pull_request:
 # This workflow deliberately has no write permission, ingestion or deploy step.
 # It proves the production Linux/Conda environment before release is enabled.

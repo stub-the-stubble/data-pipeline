@@ -18,7 +18,7 @@ ALIASES = {'SAS NAGAR': 'SAS NAGAR (MOHALI)', 'GURUGRAM': 'GURGAON',
 SERIES = 'iari-creams-paddy-v1'
 SOURCE_URL = 'https://creams.iari.res.in/geokrishi/'
 EVENT_ROW = re.compile(
-    r'^\s*(\d+)\s+(.+?)\s+(JPSS-1|S-NPP|AQUA|TERRA)\s+'
+    r'^\s*(\d+)\s+(.+?)\s+(JPSS-1|S-NPP|AQUA|TERRA|MODIS)\s+'
     r'([\d.]+)\s+([\d.]+)\s+(\d{2}:\d{2}:\d{2})\s+([DN])\s+([\d.]+)\s*$', re.M)
 
 
@@ -100,7 +100,9 @@ def validate_observation(p):
         value = p[key]
         require(type(value) in (float, int) and math.isfinite(value) and lower <= value <= upper,
                 'Invalid observation ' + key)
-    require(p['sat'] in ('S-NPP', 'JPSS-1', 'AQUA', 'TERRA'), 'Unknown satellite')
+    # IARI labels one 27 November record by instrument rather than platform.
+    # Preserve MODIS verbatim: it does not establish whether Aqua or Terra flew it.
+    require(p['sat'] in ('S-NPP', 'JPSS-1', 'AQUA', 'TERRA', 'MODIS'), 'Unknown satellite')
     require(p['daynight'] in ('D', 'N'), 'Unknown day/night flag')
     require(isinstance(p['acqtime'], str) and re.fullmatch(r'\d{2}:\d{2}:\d{2}', p['acqtime']), 'Invalid acquisition time')
     datetime.strptime(p['acqtime'], '%H:%M:%S')

@@ -193,8 +193,14 @@ the latest completed observation day in IST. It does not guess URLs or assume
 today has been published. The PDF observation date must match the selected link.
 The current policy supports the 2026 paddy season only. More than two completed
 days of lag, a missing index, an ambiguous link or a failed download holds
-publication. The seven days after 30 November allow the final bulletin to arrive;
-after that, or in a new year, the policy must be reviewed before ingestion resumes.
+publication. After 30 November, recovery requires the final 30 November bulletin.
+An incomplete approved season can still be backfilled after 7 December or in a
+later year. Once complete, it becomes a successful `closed` no-op after 7 December,
+without contacting IARI or publishing again. A new monitoring season still needs
+a reviewed policy and parser update; the scheduler never changes the year itself.
+
+IARI's `MODIS` instrument label is preserved exactly, without inferring an Aqua or
+Terra platform. Other unknown labels continue to fail validation.
 
 `data/iari/reviewed-2026.zip` contains the frozen public evidence through
 15 November, including all four reviewed PDF exceptions. Its SHA-256 is pinned
@@ -233,6 +239,13 @@ the next unchanged ingestion. The shared release concurrency and both gates rema
 Each ingestion run retains raw evidence, candidate and validation report as a
 14-day Actions artifact. These are public data; no credentials are included. A
 source failure leaves the existing public site available at its last validated date.
+
+During packaging, `v2/season_locations.py` derives one
+`v2/{PB|HR}/seasons/2026-paddy.json` file per state from the committed daily JSON.
+It preserves daily provenance, reported zeros and all observation fields, and
+includes explicit coverage over the 77 reporting dates. A reported day with a
+missing or inconsistent daily file fails packaging. These derived files are added
+to the Pages artifact, never to the ingestion commit allowlist.
 
 `python tests/replay_iari_schedule.py` runs entirely offline in temporary folders.
 It checks all 126 real recovered JSON hashes, an unchanged bulletin, a clearly

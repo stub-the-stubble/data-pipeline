@@ -30,9 +30,32 @@ class ScheduleTests(unittest.TestCase):
                             (f'<a href="{URL}">15</a><a href="{URL.replace("62.Rice", "63.Rice")}">15</a>', date(2026, 11, 16))]:
             with self.assertRaises(ValueError): schedule.latest_bulletin(html, POLICY, today)
 
-    def test_new_year_and_closed_season_require_review(self):
+    def test_closed_season_backfill_requires_final_bulletin_and_keeps_policy_year(self):
+        final = URL.replace('15Nov', '30Nov')
         for today in [date(2027, 11, 16), date(2026, 12, 8)]:
             with self.assertRaises(ValueError): schedule.latest_bulletin(f'<a href="{URL}">15</a>', POLICY, today)
+            html = f'<a href="{final}">Final</a><a href="{final.replace("2026", "2027")}">Next year</a>'
+            self.assertEqual(schedule.latest_bulletin(html, POLICY, today), ('2026-11-30', final))
+            with self.assertRaisesRegex(ValueError, 'Final season bulletin'):
+                schedule.latest_bulletin(f'<a href="{final.replace("30Nov", "29Nov")}">Partial</a>', POLICY, today)
+
+    def test_complete_closed_season_needs_no_network_and_preserves_baseline(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base, work = Path(folder)/'base', Path(folder)/'work'
+            base.mkdir()
+            (base/'sentinel.txt').write_text('preserve')
+            before = schedule.fingerprint_tree(base)
+            history = {'total': {'dates': dict.fromkeys(schedule.days_through('2026-11-30'), 0)}}
+            with patch.object(schedule, 'require_iari_baseline', return_value='2026-11-30'), \
+                 patch.object(schedule, 'require_histories', return_value={s: history for s in schedule.STATES}), \
+                 patch.object(schedule, 'download', side_effect=AssertionError('No network')):
+                result = schedule.prepare(base, work, session=object(), today=date(2026, 12, 8))
+                self.assertEqual(result['status'], 'closed')
+                schedule.apply(base, work)
+                self.assertEqual(schedule.fingerprint_tree(base), before)
+                (base/'sentinel.txt').write_text('changed')
+                with self.assertRaisesRegex(ValueError, 'Baseline changed'):
+                    schedule.apply(base, work)
 
     def test_changed_archive_is_rejected_before_extraction(self):
         with tempfile.TemporaryDirectory() as folder:
