@@ -45,9 +45,7 @@ class BulletinLinks(HTMLParser):
 
 def latest_bulletin(html, policy, today):
     """Select only actual links on the official index; never guess a PDF URL."""
-    require(today.year == policy['year'], 'Season/year needs a reviewed policy update')
-    require(today <= date.fromisoformat(policy['season_end']) + timedelta(days=7),
-            'Season closed; review the next monitoring season before restarting')
+    require(today >= date.fromisoformat(policy['season_start']), 'Monitoring season has not started')
     parser = BulletinLinks()
     parser.feed(html)
     year = policy['year']
@@ -69,6 +67,8 @@ def latest_bulletin(html, policy, today):
     require(links, 'No completed-day bulletin found; published data is unchanged')
     last = max(links)
     expected = min(today - timedelta(days=1), date.fromisoformat(policy['season_end']))
+    if today > date.fromisoformat(policy['season_end']):
+        require(last == expected, 'Final season bulletin is required to complete the backfill')
     require((expected-last).days <= policy['max_lag_days'], 'IARI bulletin is overdue; publication held')
     return last.isoformat(), links[last]
 
@@ -130,6 +130,18 @@ def prepare(baseline, work, session=None, today=None):
     before = fingerprint_tree(baseline)
     published_end = require_iari_baseline(baseline, policy)
     work.mkdir(parents=True)
+    # A complete, validated season becomes a successful no-op after the revision
+    # window. Incomplete seasons may still recover from their final bulletin;
+    # neither path implicitly advances the reviewed source policy to a new year.
+    if (today > date.fromisoformat(policy['season_end']) + timedelta(days=7)
+            and published_end == policy['season_end']):
+        histories = require_histories(baseline)
+        result = {'status': 'closed', 'through': published_end, 'changed_files': [],
+                  'baseline_sha256': before,
+                  'totals': {s: sum(histories[s]['total']['dates'][d] for d in days_through(published_end)) for s in STATES},
+                  'state_day_checks': 0, 'district_total_checks': 0}
+        (work / 'release.json').write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
+        return result
     owned_session = session is None
     session = session or session_for_iari()
     try:
@@ -195,8 +207,13 @@ publish partial files: the checkout is disposable and no commit step runs.
 """
     baseline, work = Path(baseline).resolve(), Path(work).resolve()
     result = read_json(work / 'release.json')
-    require(result['status'] in ('ready', 'unchanged'), 'Release was not validated')
+    require(result['status'] in ('ready', 'unchanged', 'closed'), 'Release was not validated')
     require(fingerprint_tree(baseline) == result['baseline_sha256'], 'Baseline changed before apply')
+    if result['status'] == 'closed':
+        policy = read_json(POLICY)
+        require(not result['changed_files'] and require_iari_baseline(baseline, policy) == policy['season_end'],
+                'Only a complete validated season can be closed')
+        return result
     require(fingerprint_tree(work / 'release') == result['release_sha256'], 'Staged release changed before apply')
     validate_published_data(work / 'release')
     require_iari_baseline(work / 'release', read_json(POLICY))

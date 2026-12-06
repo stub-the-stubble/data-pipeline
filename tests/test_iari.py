@@ -55,6 +55,15 @@ class IariTests(unittest.TestCase):
         self.wfs['numberMatched'] = 2
         with self.assertRaises(ValueError): self.parse()
 
+    def test_modis_instrument_label_is_preserved_without_guessing_platform(self):
+        self.wfs['features'][0]['properties']['satellite'] = 'MODIS'
+        event = self.parse()[0]
+        self.assertEqual(event['sat'], 'MODIS')
+        text = (FIXTURES / 'oct21-events.txt').read_text(encoding='utf-8')
+        text = text.replace('1 AMRITSAR AJNALA AQUA', '1 AMRITSAR AJNALA MODIS', 1)
+        events = source.from_event_table(text, '2026-10-21', {'PB': 70, 'HR': 2})
+        self.assertEqual(events[0]['sat'], 'MODIS')
+
     def test_missing_or_duplicate_id_rejected(self):
         duplicate = copy.deepcopy(self.wfs['features'][0])
         self.wfs['features'].append(duplicate)

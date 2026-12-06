@@ -128,6 +128,7 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/pages-site"
           git archive HEAD docs | tar -x -C "$RUNNER_TEMP/pages-site"
+          python v2/season_locations.py --baseline "$RUNNER_TEMP/pages-site/docs/v2" --output "$RUNNER_TEMP/pages-site/docs/v2"
           echo "data_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Upload committed Pages artifact
         if: steps.release.outputs.publish == 'true'
