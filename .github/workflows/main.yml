@@ -36,7 +36,7 @@ jobs:
       run:
         shell: bash -el {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
       - name: Resolve mode and enforce release gate
@@ -137,7 +137,7 @@ jobs:
           path: ${{ runner.temp }}/pages-site/docs
       - name: Retain IARI evidence and validation report
         if: always() && steps.mode.outputs.mode == 'ingest-and-deploy'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: iari-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/iari-run
@@ -157,7 +157,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
       - name: Check the deployment snapshot is still current
