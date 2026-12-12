@@ -35,7 +35,7 @@ def boundaries():
         # Both files already use WGS84 longitude/latitude. Punjab also has
         # heights, which are irrelevant to planar point containment.
         frame = gp.read_file(ROOT / 'geojson/iari-2026' / (state + '.geojson'))
-        check(frame.crs.to_2d().to_epsg() == 4326, 'Expected WGS84 district coordinates')
+        check(frame.crs.to_epsg() in (4326, 4979), 'Expected WGS84 district coordinates')
         check(frame.geometry.is_valid.all() and len(frame) == 23, 'Invalid district geometry')
         result[state] = [(r.District, prep(r.geometry)) for r in frame.itertuples()]
     return result
