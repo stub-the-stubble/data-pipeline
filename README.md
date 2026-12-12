@@ -1,4 +1,29 @@
-Set up environment
+## Year-round satellite observations
+
+The scheduled ingest also refreshes [observations.json](https://stub-the-stubble.github.io/data-pipeline/v2/observations.json)
+after the 2026 IARI importer closes. This separate product never changes official
+daily files, district histories, paddy totals or season map bundles.
+
+* The [NASA FIRMS South Asia file](https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_South_Asia_7d.csv)
+  supplies NOAA-20 VIIRS 375 m thermal anomalies. Retain nominal and high confidence
+  pixels inside the project district outlines. Group UTC times by IST calendar
+  day. The latest seven dates include the partial last date. The timestamp is
+  the newest observation anywhere in the regional file. Zero means no matching
+  pixels in this file. Industrial heat and repeat observations are possible.
+  See [FIRMS attributes](https://firms.modaps.eosdis.nasa.gov/content/descriptions/FIRMS_VIIRS_Firehotspots.html).
+* [NRSC Bhuvan](https://bhuvan-app1.nrsc.gov.in/moef/) MODIS records are a separate
+  partial sample. Keep positive observations with cropmask 1 and detection score
+  above 30, using the publisher's state and date. Preserve the state even if a
+  district cannot be assigned. NRSC warns that agricultural reports are seasonal.
+  An empty export does not establish zero. Recheck the last three completed
+  dates for late arrivals and retain the last 30 days of positive observations.
+
+Both feeds are provisional and cannot establish crop type or cause. Do not add
+them together or to IARI counts. Source hashes accompany the records. The
+ingestion artifact retains the input files. To run outside the published tree
+use `python v2/observations.py --output ../observations.json --evidence ../evidence`.
+
+## Legacy NRSC setup
 
 ```
 conda env create -f environment.yml
@@ -40,7 +65,7 @@ No nearest-neighbour assignment or boundary snapping is performed. Historical
 absence of this metadata means unknown coverage, not zero unassigned fires.
 The frontend must display this uncertainty alongside the district figures.
 
-The scheduled job still processes only the current IST day. Restoring service
+The legacy NRSC script defaults to the current IST day. Restoring that script
 will not automatically backfill earlier missing days: each accepted date needs a
 separate reviewed run. Current-day observations may be incomplete while the
 source continues updating. A local test does not verify the hosted runner.
@@ -180,8 +205,8 @@ an audit manifest. It is not a complete Pages archive: older daily files must be
 retained from the recorded baseline. Do not place the audit manifest in the public
 v2 API. Recheck the baseline commit and hashes before any approved application.
 
-The scheduled workflow now uses `v2/iari_schedule.py`; NRSC is retained only for
-legacy regression and historical investigation. Keep publication and scheduling
+The scheduled workflow uses `v2/iari_schedule.py` for official counts and
+`v2/observations.py` for independent satellite observations. Keep publication and scheduling
 gates disabled until hosted replay, baseline backup, candidate application and
 end-to-end deployment checks are approved. No credentials are needed for the
 public IARI sources. See `geojson/iari-2026/README.md` for map provenance and limits.
